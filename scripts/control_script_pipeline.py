@@ -1,24 +1,24 @@
-import subprocess
+"""List of the runs to execute: one dict of parameters per run.
+
+For each run, this script launches scripts_pipeline_chain.py (which runs the five steps of the pipeline).
+"""
 import os.path
+import subprocess
+import sys
 
-# Arguments definition 
+# Arguments definition: one line per run
 pipeline_runs = [
-    {"id_expe": "adapt", "filter": "no", "reference_vector_computation": "mean", "cutoff_hz": "", "freq_measure": "5", "time_windows": "600", "euler_angles": "yes", "features_selection": ""},
-    {"id_expe": "adapt", "filter": "no", "reference_vector_computation": "median", "cutoff_hz": "", "freq_measure": "5", "time_windows": "600", "euler_angles": "yes", "features_selection": ""}
-
+    {"id_expe": "adapt", "filter": "no", "reference_vector_computation": "mean", "cutoff_hz": "", "freq_measure": "5", "time_windows": "600", "euler_angles": "yes", "features_selection": "", "behaviors": "ruminating,feeder,standing,lying", "processes": "", "split": "window"},
+    {"id_expe": "adapt", "filter": "no", "reference_vector_computation": "median", "cutoff_hz": "", "freq_measure": "5", "time_windows": "600", "euler_angles": "yes", "features_selection": "", "behaviors": "ruminating,feeder,standing,lying", "processes": "", "split": "window"},
 ]
 
-current_working_directory = os.path.abspath(__file__)
-scripts_position = current_working_directory.find('scripts')
-home_directory = current_working_directory[:scripts_position].rstrip(os.sep)
-
-# Path to the script that defines all the scripts of the pipeline
-pipeline_script = home_directory+"/scripts/scripts_pipeline_chain.py"
+# Path to the script that runs all the steps of the pipeline
+pipeline_script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scripts_pipeline_chain.py")
 
 for run in pipeline_runs:
-    command = ["python3", pipeline_script]
+    # sys.executable: same Python (and virtual environment) as the one running this script
+    command = [sys.executable, pipeline_script]
     for arg, value in run.items():
-        command.append(f"--{arg}")
-        command.append(value)
+        if value != "":  # blank parameters are not passed (the default is used)
+            command.extend([f"--{arg}", value])
     subprocess.run(command, check=True)
-

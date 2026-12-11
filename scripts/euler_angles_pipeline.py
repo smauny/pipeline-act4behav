@@ -19,26 +19,9 @@ from tsfresh.feature_extraction.settings import MinimalFCParameters,EfficientFCP
 import re
 import argparse
 
-# Créez un objet ArgumentParser
-parser = argparse.ArgumentParser()
+from act4behav_args import parse_pipeline_args, ANIMAL_ID
 
-# Ajoutez les arguments que vous souhaitez prendre en charge
-parser.add_argument("--id_expe", help="ID de l'expérience")
-parser.add_argument("--filter", help="Filtrer les données ou non (yes/no)")
-parser.add_argument("--reference_vector_computation", help="Type de calcul du vecteur de référence")
-parser.add_argument("--cutoff_hz", help="Fréquence de coupure (Hz)")
-parser.add_argument("--freq_measure", type=int, help="Fréquence d'échantillonage' (Hz)")
-parser.add_argument("--time_windows", type=int, help="Taille fenêtre' (s)")
-parser.add_argument("--euler_angles", help="Euler angles yes or no")
-parser.add_argument("--features_selection", help="Nb of best features")
-parser.add_argument("--behavior1", help="First behavior to predict")
-parser.add_argument("--behavior2", help="Second behavior to predict", nargs='?', default=None)
-parser.add_argument("--behavior3", help="Third behavior to predict", nargs='?', default=None)
-parser.add_argument("--behavior4", help="Fourth behavior to predict", nargs='?', default=None)
-parser.add_argument("--processes", type=int, help="Processes parallelization")
-
-# Analysez les arguments de ligne de commande
-args = parser.parse_args()
+args, behaviours, behaviours_names = parse_pipeline_args()
 
 # Accédez aux arguments avec les attributs correspondants
 id_expe = args.id_expe
@@ -50,17 +33,8 @@ cutoff_hz = args.cutoff_hz
 freq_measure = args.freq_measure
 features_selection = args.features_selection
 processes = args.processes
-current_working_directory = os.path.abspath(__file__)
-scripts_position = current_working_directory.find('scripts')
-home_directory = current_working_directory[:scripts_position].rstrip(os.sep)
-
-behavior1 = args.behavior1
-behavior2 = args.behavior2
-behavior3 = args.behavior3
-behavior4 = args.behavior4
-
-behaviours = [behavior1,behavior2,behavior3,behavior4]
-behaviours_names = '_'.join(sorted(behaviours))
+# Pipeline folder = the folder that contains scripts/
+home_directory = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 if euler_angles=='yes' :
     euler_angles='_euler_angles'
@@ -105,9 +79,8 @@ if euler_angles=='_euler_angles' :
 
     
     timeseries = pd.read_csv(path_timeseries,sep=",")
-    timeseries['TIME'] = pd.to_datetime(timeseries['TIME'])
-    timeseries = timeseries.drop(['Unnamed: 0'], axis=1)
-    timeseries = timeseries.drop(['id_goat'], axis=1)
+    timeseries['TIME'] = pd.to_datetime(timeseries['TIME'], format='mixed')
+    timeseries = timeseries.drop(columns=['Unnamed: 0', ANIMAL_ID, 'id_goat'], errors='ignore')
 
     timeseries['roll'] = np.arctan2(timeseries['ACCyf'], timeseries['ACCzf'])
     timeseries['pitch'] = np.arctan2(-timeseries['ACCxf'], np.sqrt(timeseries['ACCyf']**2 + timeseries['ACCzf']**2))

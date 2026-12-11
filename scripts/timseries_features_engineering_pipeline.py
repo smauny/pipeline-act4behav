@@ -20,26 +20,9 @@ import re
 import argparse
 
 
-# Créez un objet ArgumentParser
-parser = argparse.ArgumentParser()
+from act4behav_args import parse_pipeline_args, ANIMAL_ID
 
-# Ajoutez les arguments que vous souhaitez prendre en charge
-parser.add_argument("--id_expe", help="ID de l'expérience")
-parser.add_argument("--filter", help="Filtrer les données ou non (yes/no)")
-parser.add_argument("--reference_vector_computation", help="Type de calcul du vecteur de référence")
-parser.add_argument("--cutoff_hz",help="Fréquence de coupure (Hz)")
-parser.add_argument("--freq_measure", type=int, help="Fréquence d'échantillonage' (Hz)")
-parser.add_argument("--time_windows", type=int, help="Taille fenêtre' (s)")
-parser.add_argument("--euler_angles", help="Euler angles yes or no")
-parser.add_argument("--features_selection", help="Nb of best features")
-parser.add_argument("--behavior1", help="First behavior to predict")
-parser.add_argument("--behavior2", help="Second behavior to predict", nargs='?', default=None)
-parser.add_argument("--behavior3", help="Third behavior to predict", nargs='?', default=None)
-parser.add_argument("--behavior4", help="Fourth behavior to predict", nargs='?', default=None)
-parser.add_argument("--processes", type=int, help="Processes parallelization")
-
-# Analysez les arguments de ligne de commande
-args = parser.parse_args()
+args, behaviours, behaviours_names = parse_pipeline_args()
 
 # Accédez aux arguments avec les attributs correspondants
 id_expe = args.id_expe
@@ -50,19 +33,12 @@ reference_vector_computation = args.reference_vector_computation if args.referen
 cutoff_hz = args.cutoff_hz
 freq_measure = args.freq_measure
 features_selection = args.features_selection
-behavior1 = args.behavior1
-behavior2 = args.behavior2
-behavior3 = args.behavior3
-behavior4 = args.behavior4
 processes = args.processes
 
 features_parameters = EfficientFCParameters() #MinimalFCParameters(), EfficientFCParameters(), ComprehensiveFCParameters() or None
-behaviours = [behavior1,behavior2,behavior3,behavior4]
-behaviours_names = '_'.join(sorted(behaviours))
 
-current_working_directory = os.path.abspath(__file__)
-scripts_position = current_working_directory.find('scripts')
-home_directory = current_working_directory[:scripts_position].rstrip(os.sep)
+# Pipeline folder = the folder that contains scripts/
+home_directory = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 path=home_directory+'/'+id_expe+'/'+str(time_windows)+'s_window/'
 
 
@@ -94,13 +70,13 @@ print('Path timeseries =', path_timeseries)
 
 
 timeseries = pd.read_csv(path_timeseries,sep=",")
-timeseries['TIME'] = pd.to_datetime(timeseries['TIME'])
+timeseries['TIME'] = pd.to_datetime(timeseries['TIME'], format='mixed')
 if 'Unnamed: 0' in timeseries.columns:
     timeseries = timeseries.drop(['Unnamed: 0'], axis=1)
 if 'Unnamed: 0.1' in timeseries.columns:
     timeseries = timeseries.drop(['Unnamed: 0.1'], axis=1)
-if 'id_goat' in timeseries.columns:
-    timeseries = timeseries.drop(['id_goat'], axis=1)
+# The animal id is not a time series (it is kept with the labels, for the split by animal)
+timeseries = timeseries.drop(columns=[ANIMAL_ID, 'id_goat'], errors='ignore')
 if 'start_window' in timeseries.columns:
     timeseries = timeseries.drop(['start_window'], axis=1)
 
@@ -114,9 +90,18 @@ if filepath.exists() :
     print(f"The output files {filepath} already exist. Skipping features engineering.")
     exit()
 
-split_index = len(timeseries) // 2
-timeseries_part1 = timeseries.iloc[:split_index]
-timeseries_part2 = timeseries.iloc[split_index:]
+# Folders for the intermediate feature files (created up front: the old checks skipped
+# timeseries1 when the 'running' folder already existed)
+path_running = home_directory + '/scripts/running'
+os.makedirs(path_running + '/timeseries1', exist_ok=True)
+os.makedirs(path_running + '/timeseries2', exist_ok=True)
+
+# Two halves, cut between two windows (a window cut in two would get two sets of features)
+window_ids = timeseries['start_window_id'].drop_duplicates()
+first_half_ids = set(window_ids.iloc[:len(window_ids) // 2])
+in_first_half = timeseries['start_window_id'].isin(first_half_ids)
+timeseries_part1 = timeseries[in_first_half]
+timeseries_part2 = timeseries[~in_first_half]
 
 for col in timeseries_part1.columns:
     if col=='TIME' :
@@ -126,10 +111,6 @@ for col in timeseries_part1.columns:
 
     # Extract features for each column separately
     extracted_features1 = extract_features(timeseries_part1[['start_window_id','TIME',col]], column_id="start_window_id", column_sort="TIME", n_jobs=0, default_fc_parameters=features_parameters)
-    path_running=home_directory+'/scripts/running'
-    if not os.path.exists(path_running):
-        os.makedirs(path_running, exist_ok=True)
-        os.makedirs(path_running+'/timeseries1', exist_ok=True)
     extracted_features1.to_csv(f"{home_directory}/scripts/running/timeseries1/extracted_features_part1_{col}.csv")
 
 
@@ -160,9 +141,6 @@ for col in timeseries_part2.columns:
     
     # Extract features for each column separately
     extracted_features2 = extract_features(timeseries_part2[['start_window_id','TIME',col]], column_id="start_window_id", column_sort="TIME", n_jobs=0, default_fc_parameters=features_parameters)
-    path_timeseries2=home_directory+'/scripts/running/timeseries2'
-    if not os.path.exists(path_timeseries2):
-        os.makedirs(path_timeseries2, exist_ok=True)
     extracted_features2.to_csv(f"{home_directory}/scripts/running/timeseries2/extracted_features_part2_{col}.csv")
 
 extracted_features_concatenated2 = None

@@ -15,26 +15,9 @@ from datetime import timedelta
 from pathlib import Path
 import re
 
-# Créez un objet ArgumentParser
-parser = argparse.ArgumentParser()
+from act4behav_args import parse_pipeline_args, filtered_file_prefix, ANIMAL_ID, ANIMAL_ID_ALIASES
 
-# Ajoutez les arguments que vous souhaitez prendre en charge
-parser.add_argument("--id_expe", help="ID de l'expérience")
-parser.add_argument("--filter", help="Filtrer les données ou non (yes/no)")
-parser.add_argument("--reference_vector_computation", help="Type de calcul du vecteur de référence")
-parser.add_argument("--cutoff_hz", help="Fréquence de coupure (Hz)")
-parser.add_argument("--freq_measure", type=int, help="Fréquence d'échantillonage' (Hz)")
-parser.add_argument("--time_windows", type=int, help="Taille fenêtre' (s)")
-parser.add_argument("--euler_angles", help="Euler angles yes or no")
-parser.add_argument("--features_selection", help="Nb of best features")
-parser.add_argument("--behavior1", help="First behavior to predict")
-parser.add_argument("--behavior2", help="Second behavior to predict", nargs='?', default=None)
-parser.add_argument("--behavior3", help="Third behavior to predict", nargs='?', default=None)
-parser.add_argument("--behavior4", help="Fourth behavior to predict", nargs='?', default=None)
-parser.add_argument("--processes", type=int, help="Processes parallelization")
-
-# Analysez les arguments de ligne de commande
-args = parser.parse_args()
+args, behaviours, behaviours_names = parse_pipeline_args()
 
 # Accédez aux arguments avec les attributs correspondants
 id_expe = args.id_expe
@@ -47,20 +30,12 @@ freq_measure = args.freq_measure
 features_selection = args.features_selection
 processes = args.processes
 
-current_working_directory = os.path.abspath(__file__)
-scripts_position = current_working_directory.find('scripts')
-home_directory = current_working_directory[:scripts_position].rstrip(os.sep)
+# Pipeline folder = the folder that contains scripts/
+home_directory = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 path = os.path.join(home_directory, id_expe, 'raw')
 all_files = glob.glob(path+ "/*.csv")
 
-behavior1 = args.behavior1
-behavior2 = args.behavior2
-behavior3 = args.behavior3
-behavior4 = args.behavior4
-
-behaviours = [behavior1,behavior2,behavior3,behavior4]
-behaviours_names = '_'.join(sorted(behaviours))
 
 
 print('Application filter')
@@ -104,7 +79,9 @@ def find_behavior_columns(raw_data, specified_behaviors, behavior_columns):
     relevant_columns = []
     for behavior in specified_behaviors:
         for column in behavior_columns:
-            if behavior in raw_data[column].unique():
+            # A column named after the behaviour also counts, so that an animal that never
+            # shows the behaviour (value absent from the column) keeps its label column
+            if column == behavior or behavior in raw_data[column].unique():
                 relevant_columns.append(column)
                 break  
     return relevant_columns
@@ -121,12 +98,16 @@ if filter == 'yes' :
     for file in all_files : 
 
         # Csv file opening
-        raw_data = pd.read_csv(file,sep=",") 
-        raw_data=raw_data.dropna(subset=['ACCx', 'ACCy', 'ACCz'])
-        idgoat=str(raw_data["idgoat"][0])
+        raw_data = pd.read_csv(file,sep=",")
+        raw_data = raw_data.rename(columns=ANIMAL_ID_ALIASES)
+        if ANIMAL_ID not in raw_data.columns:
+            # No animal identifier column: the file name is used as identifier
+            raw_data[ANIMAL_ID] = Path(file).stem
+        raw_data=raw_data.dropna(subset=['ACCx', 'ACCy', 'ACCz']).reset_index(drop=True)
+        animal_id=str(raw_data[ANIMAL_ID].iloc[0])
 
-        behavior_columns = raw_data.columns.tolist() 
-        specified_behaviors = [behavior for behavior in [args.behavior1, args.behavior2, args.behavior3, args.behavior4] if behavior]
+        behavior_columns = raw_data.columns.tolist()
+        specified_behaviors = behaviours
         behavior_related_columns = find_behavior_columns(raw_data, specified_behaviors, behavior_columns)
 
         # Filter application
@@ -137,17 +118,17 @@ if filter == 'yes' :
         if reference_vector_computation == 'median':
             application_rotation('median')
             raw_data=raw_data.dropna(subset=['ACCxf_r', 'ACCyf_r', 'ACCzf_r'])
-            selected_columns = ['TIME','ACCxf', 'ACCyf', 'ACCzf','ACCxf_r', 'ACCyf_r', 'ACCzf_r','idgoat']
+            selected_columns = ['TIME','ACCxf', 'ACCyf', 'ACCzf','ACCxf_r', 'ACCyf_r', 'ACCzf_r',ANIMAL_ID]
             selected_columns.extend(behavior_related_columns)
 
         if reference_vector_computation == 'mean' :
             application_rotation('mean')
             raw_data=raw_data.dropna(subset=['ACCxf_r', 'ACCyf_r', 'ACCzf_r'])
-            selected_columns = ['TIME','ACCxf', 'ACCyf', 'ACCzf','ACCxf_r', 'ACCyf_r', 'ACCzf_r','idgoat']
+            selected_columns = ['TIME','ACCxf', 'ACCyf', 'ACCzf','ACCxf_r', 'ACCyf_r', 'ACCzf_r',ANIMAL_ID]
             selected_columns.extend(behavior_related_columns)
         reference_vector_computation_file = "_"+reference_vector_computation
         if reference_vector_computation=="" :
-            selected_columns = ['TIME','ACCxf', 'ACCyf', 'ACCzf','idgoat']
+            selected_columns = ['TIME','ACCxf', 'ACCyf', 'ACCzf',ANIMAL_ID]
             selected_columns.extend(behavior_related_columns)
 
         missing_columns = [col for col in selected_columns if col not in raw_data.columns]
@@ -171,11 +152,9 @@ if filter == 'yes' :
         time_windows=str(time_windows)+"s"
         features_selection=str(features_selection)
 
-        path_folder=home_directory+'/'+id_expe+"/filtered/"    
-        components = [id_expe, idgoat, filter] 
-        if reference_vector_computation: 
-            components.insert(2, reference_vector_computation)  
-        filepath = Path(path_folder + "_".join(components) + ".csv")
+        path_folder=home_directory+'/'+id_expe+"/filtered/"
+        # Same name as the window script expects (see filtered_file_prefix)
+        filepath = Path(path_folder + filtered_file_prefix(id_expe, reference_vector_computation, args.filter, args.cutoff_hz, behaviours_names) + animal_id + ".csv")
 
         # Check if the folder and the output file already exists
         if not os.path.exists(path_folder):
@@ -192,12 +171,16 @@ if filter=='no' :
     files_to_filter = []
     for file in all_files : 
         # Csv file opening
-        raw_data = pd.read_csv(file,sep=",") 
-        raw_data=raw_data.dropna(subset=['ACCx', 'ACCy', 'ACCz'])
-        idgoat=str(raw_data["idgoat"][0])
+        raw_data = pd.read_csv(file,sep=",")
+        raw_data = raw_data.rename(columns=ANIMAL_ID_ALIASES)
+        if ANIMAL_ID not in raw_data.columns:
+            # No animal identifier column: the file name is used as identifier
+            raw_data[ANIMAL_ID] = Path(file).stem
+        raw_data=raw_data.dropna(subset=['ACCx', 'ACCy', 'ACCz']).reset_index(drop=True)
+        animal_id=str(raw_data[ANIMAL_ID].iloc[0])
 
-        behavior_columns = raw_data.columns.tolist() 
-        specified_behaviors = [behavior for behavior in [args.behavior1, args.behavior2, args.behavior3, args.behavior4] if behavior]
+        behavior_columns = raw_data.columns.tolist()
+        specified_behaviors = behaviours
         behavior_related_columns = find_behavior_columns(raw_data, specified_behaviors, behavior_columns)
 
 
@@ -207,17 +190,17 @@ if filter=='no' :
         if reference_vector_computation == 'median':
             application_rotation('median')
             raw_data=raw_data.dropna(subset=['ACCxf_r', 'ACCyf_r', 'ACCzf_r'])
-            selected_columns = ['TIME','ACCxf', 'ACCyf', 'ACCzf','ACCxf_r', 'ACCyf_r', 'ACCzf_r','idgoat']
+            selected_columns = ['TIME','ACCxf', 'ACCyf', 'ACCzf','ACCxf_r', 'ACCyf_r', 'ACCzf_r',ANIMAL_ID]
             selected_columns.extend(behavior_related_columns)
 
         if reference_vector_computation == 'mean' :
             application_rotation('mean')
             raw_data=raw_data.dropna(subset=['ACCxf_r', 'ACCyf_r', 'ACCzf_r'])
-            selected_columns = ['TIME','ACCxf', 'ACCyf', 'ACCzf','ACCxf_r', 'ACCyf_r', 'ACCzf_r','idgoat']
+            selected_columns = ['TIME','ACCxf', 'ACCyf', 'ACCzf','ACCxf_r', 'ACCyf_r', 'ACCzf_r',ANIMAL_ID]
             selected_columns.extend(behavior_related_columns)
 
         if reference_vector_computation=="" :
-            selected_columns = ['TIME','ACCxf', 'ACCyf', 'ACCzf','idgoat']
+            selected_columns = ['TIME','ACCxf', 'ACCyf', 'ACCzf',ANIMAL_ID]
             selected_columns.extend(behavior_related_columns)
         missing_columns = [col for col in selected_columns if col not in raw_data.columns]
 
@@ -238,11 +221,9 @@ if filter=='no' :
         time_windows=str(time_windows)+"s"
         features_selection=str(features_selection)
         
-        path_folder=home_directory+'/'+id_expe+"/filtered/"    
-        components = [id_expe, idgoat, filter, behaviours_names]  
-        if reference_vector_computation:  
-            components.insert(2, reference_vector_computation)  
-        filepath = Path(path_folder + "_".join(components) + ".csv")
+        path_folder=home_directory+'/'+id_expe+"/filtered/"
+        # Same name as the window script expects (see filtered_file_prefix)
+        filepath = Path(path_folder + filtered_file_prefix(id_expe, reference_vector_computation, args.filter, args.cutoff_hz, behaviours_names) + animal_id + ".csv")
 
         # Check if the output file already exists
         if not os.path.exists(path_folder):
