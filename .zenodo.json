@@ -1,0 +1,52 @@
+{
+  "upload_type": "software",
+  "title": "ACT4Behav (Accelerometer-based Classification Tool for identifying Behaviours): a Machine Learning pipeline with extensive pre-processing and feature creation options",
+  "creators": [
+    {"name": "Mauny, Sarah"},
+    {"name": "Kwon, Joon"},
+    {"name": "Friggens, Nicolas C."},
+    {"name": "Duvaux-Ponter, Christine"},
+    {"name": "Taghipoor, Masoomeh"}
+  ],
+  "description": "<p>Python scripts pipeline to detect animal behaviours from accelerometer data, for any species and any set of behaviours: filtering and rotation, time windows, Euler angles, feature creation (tsfresh) and training of CatBoost classification models.</p><p>If you use this pipeline, please cite the article: Mauny, S., Kwon, J., Friggens, N. C., Duvaux-Ponter, C., &amp; Taghipoor, M. (2025). A pipeline with pre-processing options to detect behaviour from accelerometer data using Machine Learning tested on dairy goats. Peer Community Journal, 5, e41. https://doi.org/10.24072/pcjournal.545</p>",
+  "license": "cc-by-4.0",
+  "keywords": [
+    "accelerometer",
+    "animal behaviour",
+    "machine learning",
+    "precision livestock farming",
+    "CatBoost"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.24072/pcjournal.545",
+      "relation": "isDescribedBy",
+      "scheme": "doi",
+      "resource_type": "publication-article"
+    },
+    {
+      "identifier": "10.1016/j.anopes.2025.100095",
+      "relation": "isReferencedBy",
+      "scheme": "doi",
+      "resource_type": "publication-article"
+    },
+    {
+      "identifier": "10.1016/j.compag.2026.112196",
+      "relation": "isReferencedBy",
+      "scheme": "doi",
+      "resource_type": "publication-article"
+    },
+    {
+      "identifier": "10.57745/LGZBM1",
+      "relation": "isSupplementedBy",
+      "scheme": "doi",
+      "resource_type": "dataset"
+    },
+    {
+      "identifier": "10.57745/HFYRXG",
+      "relation": "isSupplementedBy",
+      "scheme": "doi",
+      "resource_type": "dataset"
+    }
+  ]
+}

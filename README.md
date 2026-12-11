@@ -4,10 +4,18 @@
 <br />
 <div align="center">
   <a href="https://github.com/smauny/pipeline-act4behav/tree/main/images">
-    <img src="images/Act4behavlogo.png" alt="Logo" width="400" height="300">
+    <img src="images/Act4behavlogo.png" alt="Logo" width="400">
   </a>
 
 <h3 align="center">ACT4Behav (Accelerometer-based Classification Tool for identifying Behaviours): a Machine Learning pipeline with extensive pre-processing and feature creation options</h3>
+
+  <p align="center">
+    <a href="https://doi.org/10.5281/zenodo.12624785"><img src="https://zenodo.org/badge/787314370.svg" alt="DOI"></a>
+    <a href="https://github.com/smauny/pipeline-act4behav/releases/latest"><img src="https://img.shields.io/github/v/release/smauny/pipeline-act4behav?label=version&color=0d88ff" alt="Latest release"></a>
+    <a href="https://doi.org/10.24072/pcjournal.545"><img src="https://img.shields.io/badge/article-Peer%20Community%20Journal-00a4a6" alt="Article"></a>
+    <a href="https://doi.org/10.1016/j.anopes.2025.100095"><img src="https://img.shields.io/badge/data%20paper-Animal%20Open%20Space-00a4a6" alt="Data paper"></a>
+    <a href="https://doi.org/10.1016/j.compag.2026.112196"><img src="https://img.shields.io/badge/application-Comput.%20Electron.%20Agric.-00a4a6" alt="Application"></a>
+  </p>
 
   <p align="center">
     Python scripts pipeline to detect animal behaviours from accelerometer data, for any species

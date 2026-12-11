@@ -1,0 +1,69 @@
+cff-version: 1.2.0
+message: "If you use this pipeline, please cite the article below and the version of the code you used."
+title: "ACT4Behav (Accelerometer-based Classification Tool for identifying Behaviours): a Machine Learning pipeline with extensive pre-processing and feature creation options"
+type: software
+authors:
+  - family-names: Mauny
+    given-names: Sarah
+    email: sarah.mauny@inrae.fr
+  - family-names: Kwon
+    given-names: Joon
+  - family-names: Friggens
+    given-names: Nicolas C.
+  - family-names: Duvaux-Ponter
+    given-names: Christine
+  - family-names: Taghipoor
+    given-names: Masoomeh
+version: 2.0.0
+date-released: 2026-12-11
+doi: 10.5281/zenodo.12624785
+license: CC-BY-4.0
+repository-code: "https://github.com/smauny/pipeline-act4behav"
+abstract: >-
+  Python scripts pipeline to detect animal behaviours from accelerometer data, for any species
+  and any set of behaviours: filtering and rotation, time windows, Euler angles, feature
+  creation (tsfresh) and training of CatBoost classification models.
+keywords:
+  - accelerometer
+  - animal behaviour
+  - machine learning
+  - precision livestock farming
+  - CatBoost
+preferred-citation:
+  type: article
+  title: "A pipeline with pre-processing options to detect behaviour from accelerometer data using Machine Learning tested on dairy goats"
+  authors:
+    - family-names: Mauny
+      given-names: Sarah
+    - family-names: Kwon
+      given-names: Joon
+    - family-names: Friggens
+      given-names: Nicolas C.
+    - family-names: Duvaux-Ponter
+      given-names: Christine
+    - family-names: Taghipoor
+      given-names: Masoomeh
+  journal: "Peer Community Journal"
+  volume: 5
+  start: e41
+  year: 2025
+  doi: 10.24072/pcjournal.545
+references:
+  - type: article
+    title: "Data paper: A goat behaviour dataset combining labelled behaviours and accelerometer data for training Machine Learning detection models"
+    authors:
+      - family-names: Mauny
+        given-names: Sarah
+      - family-names: Kwon
+        given-names: Joon
+      - family-names: Friggens
+        given-names: Nicolas C.
+      - family-names: Duvaux-Ponter
+        given-names: Christine
+      - family-names: Taghipoor
+        given-names: Masoomeh
+    journal: "Animal - Open Space"
+    volume: 4
+    start: 100095
+    year: 2025
+    doi: 10.1016/j.anopes.2025.100095
